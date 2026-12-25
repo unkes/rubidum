@@ -10,6 +10,10 @@ if (args.Contains("--device"))
 {
     return await DeviceTests.RunAsync();
 }
+if (args is ["--window", var pictures])
+{
+    return WindowTests.Run(pictures);
+}
 
 // ------------------------------------------------------------------ keyboard model and profiles
 

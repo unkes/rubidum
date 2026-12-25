@@ -212,6 +212,8 @@ internal sealed class DeviceWatcher : IDisposable
         }
     }
 
+    public bool Works => _registration != 0;
+
     private delegate int Callback(nint notify, nint context, int action, nint data, int size);
 
     public void Dispose()

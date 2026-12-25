@@ -25,6 +25,9 @@ public sealed class Options
     public bool CloseToTray { get; set; } = true;
 
     public bool SwitchProfiles { get; set; } = true;
+
+    /// <summary>The user has been told where the window goes when it is closed.</summary>
+    public bool TrayExplained { get; set; }
 }
 
 public sealed class Document

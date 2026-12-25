@@ -1,0 +1,121 @@
+<UserControl x:Class="Rubidum.Ui.KeysPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Rubidum.Ui">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1.4*" />
+            <RowDefinition Height="1*" MinHeight="280" />
+        </Grid.RowDefinitions>
+        <DockPanel LastChildFill="False">
+            <Border Style="{StaticResource Segments}">
+                <StackPanel x:Name="Layers" Orientation="Horizontal" />
+            </Border>
+            <Button x:Name="ResetAll" DockPanel.Dock="Right" Click="OnResetAll" Content="Сбросить все клавиши" />
+            <TextBlock x:Name="Summary" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,16,0" Style="{StaticResource Note}" />
+        </DockPanel>
+        <c:KeyboardView x:Name="Board" Grid.Row="1" Margin="0,16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <Border Grid.Row="2" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,20,0">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock x:Name="KeyTitle" Style="{StaticResource Title}" />
+                        <TextBlock x:Name="KeyNow" Style="{StaticResource Note}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Button x:Name="Restore" DockPanel.Dock="Bottom" Content="Вернуть стандартное" HorizontalAlignment="Left" Click="OnRestore" />
+                    <ScrollViewer Margin="0,12">
+                        <StackPanel x:Name="HostPanel">
+                            <CheckBox x:Name="Wireless" Click="OnWireless" Content="Работает и по 2.4 ГГц" />
+                            <TextBlock x:Name="WirelessNote" Style="{StaticResource Note}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+                <ScrollViewer Grid.Column="1" Margin="0,0,20,0">
+                    <StackPanel x:Name="Kinds" />
+                </ScrollViewer>
+                <Grid Grid.Column="2" x:Name="Editors">
+                    <c:KeyChips x:Name="KeyEditor" />
+                    <ScrollViewer x:Name="MediaEditor">
+                        <WrapPanel x:Name="MediaChips" />
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="ShortcutEditor">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="Зажмите сочетание целиком после нажатия на «Записать» или соберите его из кнопок. Сочетание держится, пока зажата клавиша." />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button x:Name="ShortcutRecord" Content="Записать" Margin="0,0,14,6" Click="OnShortcutRecord" />
+                                <WrapPanel x:Name="ShortcutMods" />
+                                <c:KeyBox x:Name="ShortcutKey" CanBeEmpty="True" Margin="8,0,14,6" />
+                                <Button x:Name="ShortcutApply" Style="{StaticResource Primary}" Content="Назначить" Margin="0,0,0,6" Click="OnShortcutApply" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Note}" Margin="0,10,0,6" Text="Готовые" />
+                            <WrapPanel x:Name="ShortcutPresets" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="MacroEditor">
+                        <StackPanel>
+                            <WrapPanel x:Name="MacroChips" />
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Content="Создать макрос" Click="OnNewMacro" />
+                                <Button x:Name="EditMacro" Content="Изменить выбранный" Margin="8,0,0,0" Click="OnEditMacro" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <DockPanel x:Name="LaunchEditor">
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Что открыть" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBox x:Name="LaunchTarget" Grid.Column="1" ToolTip="Программа, файл, папка или адрес сайта" AutomationProperties.Name="Что открыть" />
+                            <Button Grid.Column="2" Content="Файл" Margin="8,0,0,0" Click="OnBrowseFile" />
+                            <Button Grid.Column="3" Content="Папка" Margin="8,0,0,0" Click="OnBrowseFolder" />
+                            <TextBlock Grid.Row="1" Text="Параметры" VerticalAlignment="Center" Margin="0,8,12,0" />
+                            <TextBox x:Name="LaunchArguments" Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" ToolTip="Обычно не нужны" AutomationProperties.Name="Параметры запуска" />
+                            <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Style="{StaticResource Primary}" Content="Назначить" Margin="8,8,0,0" Click="OnLaunchApply" />
+                        </Grid>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,14,0,8">
+                            <TextBox x:Name="AppFilter" DockPanel.Dock="Right" Width="200" TextChanged="OnAppFilter" ToolTip="Поиск программы" AutomationProperties.Name="Поиск программы" />
+                            <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="Программы из меню «Пуск», поиск справа" />
+                        </DockPanel>
+                        <ScrollViewer>
+                            <WrapPanel x:Name="AppChips" />
+                        </ScrollViewer>
+                    </DockPanel>
+                    <DockPanel x:Name="TextEditor">
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" Text="Клавиша наберёт этот текст на любой раскладке. Перенос строки нажмёт Enter." />
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource Primary}" Content="Назначить" HorizontalAlignment="Left" Click="OnTextApply" />
+                        <TextBox x:Name="TextValue" Margin="0,10" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="7,6" AutomationProperties.Name="Текст" />
+                    </DockPanel>
+                    <ScrollViewer x:Name="ProfileEditor">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Margin="0,0,0,10" Text="Клавиша включит выбранный профиль." />
+                            <WrapPanel x:Name="ProfileChips" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="BoardEditor">
+                        <StackPanel x:Name="BoardChips" />
+                    </ScrollViewer>
+                    <StackPanel x:Name="OffEditor">
+                        <TextBlock x:Name="OffNote" Style="{StaticResource Note}" Margin="0,0,0,12" />
+                        <Button x:Name="OffApply" HorizontalAlignment="Left" Style="{StaticResource Primary}" Click="OnOffApply" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock x:Name="Nothing" Grid.ColumnSpan="3" Style="{StaticResource Note}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Text="Щёлкните клавишу на рисунке, чтобы настроить её" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

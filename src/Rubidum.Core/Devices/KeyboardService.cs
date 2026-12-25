@@ -101,7 +101,7 @@ public sealed class KeyboardService : IAsyncDisposable
             {
                 await StepAsync().ConfigureAwait(false);
                 using var pause = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-                pause.CancelAfter(_connection is null ? 3000 : 30000);
+                pause.CancelAfter(Status.Link == LinkState.Failed || !_watcher.Works ? 3000 : 60000); // Windows says when something is plugged in
                 try
                 {
                     await _wake.Reader.ReadAsync(pause.Token).ConfigureAwait(false);

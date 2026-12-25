@@ -61,6 +61,17 @@ public sealed class MacroPlayer(IInputSender sender)
         }
     }
 
+    public void Stop(Guid macro)
+    {
+        lock (_lock)
+        {
+            if (_running.TryGetValue(macro, out var playing))
+            {
+                playing.Stop.Cancel();
+            }
+        }
+    }
+
     public void StopAll()
     {
         lock (_lock)

@@ -75,6 +75,8 @@ public sealed class Engine : IAsyncDisposable
 
     public KeyboardModel Model => _driver.Model;
 
+    public string File => _store.File;
+
     public KeyboardService Keyboard { get; }
 
     public ActionRunner Runner { get; }

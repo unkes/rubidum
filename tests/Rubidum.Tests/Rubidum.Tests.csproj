@@ -2,8 +2,11 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Rubidum.Tests</RootNamespace>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="System.IO" />
     <ProjectReference Include="../../src/Rubidum.Core/Rubidum.Core.csproj" />
+    <ProjectReference Include="../../src/Rubidum/Rubidum.csproj" />
   </ItemGroup>
 </Project>

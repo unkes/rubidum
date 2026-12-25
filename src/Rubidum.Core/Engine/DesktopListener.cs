@@ -107,16 +107,14 @@ public sealed class DesktopListener : IDisposable
         }
         foreach (var code in codes.Except(_registered).ToArray())
         {
-            var ok = true;
             for (var mods = 0; mods < 16; mods++) // whatever else is held
             {
-                ok &= RegisterHotKey(0, code << 4 | mods, (uint)mods | NoRepeat, (uint)VirtualKey(code));
+                if (!RegisterHotKey(0, code << 4 | mods, (uint)mods | NoRepeat, (uint)VirtualKey(code)) && mods == 0)
+                {
+                    Taken?.Invoke(code);
+                }
             }
             _registered.Add(code);
-            if (!ok)
-            {
-                Taken?.Invoke(code);
-            }
         }
     }
 

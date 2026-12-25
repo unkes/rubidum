@@ -1,0 +1,60 @@
+<UserControl x:Class="Rubidum.Ui.GamePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="Socd" Click="OnSocd">
+                        <TextBlock Style="{StaticResource Heading}" Text="SOCD (Snap Tap)" />
+                    </CheckBox>
+                    <TextBlock Style="{StaticResource Note}" Margin="46,4,0,0"
+                               Text="Когда зажаты обе клавиши пары, например A и D, игра получает только одну. Смена направления происходит мгновенно, даже если первая ещё не отпущена. Работает в самой клавиатуре, в том числе по 2.4 ГГц. Включается и сочетанием Fn + S." />
+                    <Border Background="{StaticResource Raised}" CornerRadius="8" Padding="14,10" Margin="46,12,0,0">
+                        <TextBlock Text="На официальных серверах CS2 Snap Tap запрещён: за него исключают из матча. Перед игрой выключайте его или заведите для CS2 отдельный профиль." />
+                    </Border>
+                    <StackPanel x:Name="SocdDetails" Margin="46,16,0,0">
+                        <TextBlock Text="Если зажаты обе" />
+                        <Border Style="{StaticResource Segments}" Background="{StaticResource Back}" Margin="0,8,0,0">
+                            <StackPanel x:Name="Modes" Orientation="Horizontal" />
+                        </Border>
+                        <TextBlock Text="Пары клавиш" Margin="0,16,0,8" />
+                        <WrapPanel x:Name="Pairs" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <CheckBox x:Name="WinLock" Click="OnWinLock">
+                        <TextBlock Style="{StaticResource Heading}" Text="Блокировка клавиши Win" />
+                    </CheckBox>
+                    <TextBlock Style="{StaticResource Note}" Margin="46,4,0,0" Text="Случайное нажатие Win не свернёт игру. Включается и сочетанием Fn + Win." />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <DockPanel>
+                        <Button x:Name="Usual" DockPanel.Dock="Right" Content="Вернуть стандартные" Click="OnUsual" />
+                        <TextBlock Style="{StaticResource Heading}" Text="Отклик свитчей" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0"
+                               Text="Нажатие уходит в компьютер сразу, эти настройки его не задерживают. Они нужны, чтобы дребезг контактов не давал двойных нажатий. После установки новых свитчей начните со стандартных значений." />
+                    <DockPanel Margin="0,18,0,0">
+                        <TextBlock x:Name="ReleaseText" DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Text="Задержка отпускания" Width="230" VerticalAlignment="Center" />
+                        <Slider x:Name="Release" Minimum="1" Maximum="25" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="OnTimes" AutomationProperties.Name="Задержка отпускания" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Margin="230,2,80,0" Text="Меньше: клавиша быстрее отпускается. Больше: если буква при удержании срывается." />
+                    <DockPanel Margin="0,14,0,0">
+                        <TextBlock x:Name="LockText" DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Text="Защита от двойных нажатий" Width="230" VerticalAlignment="Center" />
+                        <Slider x:Name="Lock" Minimum="1" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="OnTimes" AutomationProperties.Name="Защита от двойных нажатий" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Margin="230,2,80,0" Text="Больше: если одно нажатие печатает букву дважды." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

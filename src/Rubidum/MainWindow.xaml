@@ -1,0 +1,30 @@
+<Window x:Class="Rubidum.Ui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="rubidum" Width="1200" Height="860" MinWidth="980" MinHeight="740" WindowStartupLocation="CenterScreen"
+        Icon="rubidum.ico" Background="{StaticResource Back}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <Grid x:Name="Root" Background="{StaticResource Back}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="24,8,24,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{StaticResource Muted}" />
+                <TextBlock Text="Профиль" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Muted}" />
+                <ComboBox x:Name="ProfileBox" MinWidth="170" AutomationProperties.Name="Профиль" SelectionChanged="OnProfile" />
+            </StackPanel>
+            <StackPanel x:Name="Tabs" Orientation="Horizontal" />
+        </DockPanel>
+        <Border x:Name="Page" Grid.Row="1" Margin="24,16,24,20" />
+        <Border x:Name="Message" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource Raised}" Padding="24,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE711;" Click="OnMessageClosed" AutomationProperties.Name="Закрыть сообщение" />
+                <Button x:Name="MessageButton" DockPanel.Dock="Right" Margin="0,0,8,0" Background="{StaticResource Line}" Click="OnMessageButton" />
+                <TextBlock x:Name="MessageText" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
