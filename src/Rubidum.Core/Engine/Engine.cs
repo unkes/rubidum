@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace Rubidum;
@@ -19,6 +20,8 @@ public sealed class Engine : IAsyncDisposable
     private volatile string? _unsaved;
     private string _program = "";
     private Guid _sent;
+    private volatile CompiledProfile? _check;
+    private volatile CompiledProfile? _onKeyboard;
 
     /// <param name="post">Runs something on the document's thread.</param>
     /// <param name="desktop">False: no hot keys and no switching by program (tests).</param>
@@ -41,10 +44,28 @@ public sealed class Engine : IAsyncDisposable
         _spareKeys = new(Data.Written);
 
         Keyboard = service ?? new KeyboardService(driver);
-        Keyboard.AppKey += (key, down) => Act(new Trigger(false, key), _appKeys.GetValueOrDefault(key), down);
+        Keyboard.AppKey += (key, down) =>
+        {
+            if (IsChecking)
+            {
+                var ms = Now;
+                _post(() => SwitchMoved?.Invoke(_driver.KeyOf(key), down, ms));
+            }
+            Act(new Trigger(false, key), _appKeys.GetValueOrDefault(key), down);
+        };
         Keyboard.Written += (profile, state) =>
         {
             _appKeys = profile.AppKeys;
+            _onKeyboard = profile;
+            if (IsChecking)
+            {
+                _post(() =>
+                {
+                    Adopt(state);
+                    SwitchCheckChanged?.Invoke();
+                });
+                return;
+            }
             _spareKeys = profile.SpareKeys;
             _post(() => OnWritten(profile, state));
         };
@@ -53,6 +74,7 @@ public sealed class Engine : IAsyncDisposable
             if (status.Link != LinkState.Connected)
             {
                 Runner.ReleaseAll();
+                _post(StopSwitchCheck);
             }
             _post(() => StatusChanged?.Invoke());
         };
@@ -103,6 +125,47 @@ public sealed class Engine : IAsyncDisposable
 
     public event Action<string>? Problem;
 
+    /// <summary>During a check of the switches: key, down, time in ms.</summary>
+    public event Action<string, bool, double>? SwitchMoved;
+
+    /// <summary>A check of the switches has really begun, or is over.</summary>
+    public event Action? SwitchCheckChanged;
+
+    /// <summary>Asked for, though the keyboard may not have been told yet.</summary>
+    public bool IsCheckWanted => _check is not null;
+
+    /// <summary>The keyboard types nothing now: each key only says what its contact does.</summary>
+    public bool IsChecking => _check is { } check && check == _onKeyboard;
+
+    /// <summary>In ms, on the clock of <see cref="SwitchMoved"/>.</summary>
+    public double Now => Clock();
+
+    internal Func<double> Clock { get; set; } = () => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
+
+    /// <summary>
+    /// The keyboard is no use for anything else until <see cref="StopSwitchCheck"/>, so do not leave it like this.
+    /// Losing the cable and ending the program stop it too.
+    /// </summary>
+    public void StartSwitchCheck()
+    {
+        if (_check is null && Keyboard.Status.Link == LinkState.Connected)
+        {
+            _check = _driver.CompileSwitchCheck(Current);
+            Keyboard.Want(_check);
+            SwitchCheckChanged?.Invoke();
+        }
+    }
+
+    public void StopSwitchCheck()
+    {
+        if (_check is not null)
+        {
+            _check = null;
+            Apply();
+            SwitchCheckChanged?.Invoke();
+        }
+    }
+
     /// <summary>Call after any change to the document.</summary>
     public void Commit()
     {
@@ -142,7 +205,7 @@ public sealed class Engine : IAsyncDisposable
     /// <summary>Looks whether SOCD or the Win lock was switched on the keyboard itself.</summary>
     public async Task LookAtKeyboardAsync()
     {
-        if (await Keyboard.ReadStateAsync().ConfigureAwait(false) is { } state)
+        if (_check is null && await Keyboard.ReadStateAsync().ConfigureAwait(false) is { } state)
         {
             _post(() =>
             {
@@ -172,6 +235,15 @@ public sealed class Engine : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _desktop?.Dispose();
+        if (_check is not null)
+        {
+            _check = null;
+            Apply();
+            for (var i = 0; i < 100 && Keyboard.Status.Link == LinkState.Connected && !Keyboard.Settled; i++)
+            {
+                await Task.Delay(10).ConfigureAwait(false); // or the keyboard would stay mute
+            }
+        }
         Runner.ReleaseAll(spareToo: true);
         Runner.Macros.StopAll();
         await Keyboard.DisposeAsync().ConfigureAwait(false);
@@ -190,6 +262,10 @@ public sealed class Engine : IAsyncDisposable
     private void Apply()
     {
         _macros = JsonSerializer.Deserialize<List<Macro>>(JsonSerializer.Serialize(Document.Macros, Store.Json), Store.Json)!.ToDictionary(m => m.Id);
+        if (_check is not null)
+        {
+            return; // done when the check is over
+        }
         var profile = Current;
         _sent = profile.Id;
         Keyboard.Want(_driver.Compile(profile));

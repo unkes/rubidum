@@ -13,6 +13,7 @@ internal sealed class KeyCap : Button
     public static readonly DependencyProperty IsInheritedProperty = Property(nameof(IsInherited), false);
     public static readonly DependencyProperty IsSelectedProperty = Property(nameof(IsSelected), false);
     public static readonly DependencyProperty IsHeldProperty = Property(nameof(IsHeld), false);
+    public static readonly DependencyProperty IsPassedProperty = Property(nameof(IsPassed), false);
 
     public KeyCap(PhysicalKey place)
     {
@@ -59,6 +60,13 @@ internal sealed class KeyCap : Button
     {
         get => (bool)GetValue(IsHeldProperty);
         set => SetValue(IsHeldProperty, value);
+    }
+
+    /// <summary>Its switch has been checked and is fine.</summary>
+    public bool IsPassed
+    {
+        get => (bool)GetValue(IsPassedProperty);
+        set => SetValue(IsPassedProperty, value);
     }
 
     public void Describe(string name) => AutomationProperties.SetName(this, name);

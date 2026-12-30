@@ -84,6 +84,15 @@ public interface IKeyboardDriver
 
     CompiledProfile Compile(Profile profile);
 
+    /// <summary>
+    /// For checking the switches: every key only reports itself, so nothing is typed, and chatter is let through.
+    /// Everything else stays as the profile has it.
+    /// </summary>
+    CompiledProfile CompileSwitchCheck(Profile profile);
+
+    /// <summary>The key an <see cref="IKeyboardConnection.AppKey"/> number belongs to.</summary>
+    string KeyOf(int number);
+
     Task<IKeyboardConnection> ConnectAsync(IHidChannel channel, CancellationToken cancel);
 }
 

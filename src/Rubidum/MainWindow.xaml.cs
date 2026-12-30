@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
             ["Клавиши"] = new(() => new KeysPage(engine, this)),
             ["Макросы"] = new(() => new MacrosPage(engine, this)),
             ["Игра"] = new(() => new GamePage(engine)),
+            ["Свитчи"] = new(() => new SwitchesPage(engine, this)),
             ["Профили"] = new(() => new ProfilesPage(engine, this)),
             ["Настройки"] = new(() => new SettingsPage(engine, this)),
         };

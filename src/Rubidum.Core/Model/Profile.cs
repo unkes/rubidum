@@ -26,6 +26,9 @@ public sealed record SocdPair(byte First, byte Second);
 
 public sealed class GameSettings
 {
+    /// <summary>What the two times below can be set to: steps of this, from one step up to these.</summary>
+    public const double StepMs = 0.4, MostReleaseMs = 10, MostLockMs = 40;
+
     public bool Socd { get; set; }
 
     public SocdMode SocdMode { get; set; }

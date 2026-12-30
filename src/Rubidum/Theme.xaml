@@ -9,10 +9,12 @@
     <SolidColorBrush x:Key="Line" Color="#3A3436" />
     <SolidColorBrush x:Key="Text" Color="#EDE7E4" />
     <SolidColorBrush x:Key="Muted" Color="#A89B95" />
+    <SolidColorBrush x:Key="Faint" Color="#8C817B" />
     <SolidColorBrush x:Key="Ruby" Color="#C42A40" />
     <SolidColorBrush x:Key="RubyHover" Color="#D6384E" />
     <SolidColorBrush x:Key="RubyDeep" Color="#5A1C28" />
     <SolidColorBrush x:Key="RubyText" Color="#F08C97" />
+    <SolidColorBrush x:Key="Good" Color="#2B4A3A" />
 
     <Style x:Key="Focus">
         <Setter Property="Control.Template">
@@ -508,6 +510,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsInherited" Value="True">
                             <Setter TargetName="Legend" Property="Opacity" Value="0.35" />
+                        </Trigger>
+                        <Trigger Property="IsPassed" Value="True">
+                            <Setter TargetName="B" Property="Background" Value="{StaticResource Good}" />
                         </Trigger>
                         <Trigger Property="IsChanged" Value="True">
                             <Setter TargetName="B" Property="Background" Value="{StaticResource RubyDeep}" />

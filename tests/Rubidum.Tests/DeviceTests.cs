@@ -29,6 +29,8 @@ internal static class DeviceTests
         await Time("two keys changed", () => c.WriteAsync(driver.Compile(changed), default));
         await Time("and back", () => c.WriteAsync(plain, default));
         await Time("nothing to do", () => c.WriteAsync(plain, default));
+        await Time("switch check on", () => c.WriteAsync(driver.CompileSwitchCheck(new Profile()), default));
+        await Time("and off", () => c.WriteAsync(plain, default));
         await Time("100 state reads", async () =>
         {
             for (var i = 0; i < 100; i++)

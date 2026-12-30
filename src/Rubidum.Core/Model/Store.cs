@@ -16,6 +16,9 @@ public sealed class KeyboardData
     /// </summary>
     public Dictionary<byte, HostAction> Written { get; set; } = [];
 
+    /// <summary>The user's note on which switches are in it. The keyboard cannot tell.</summary>
+    public string Switches { get; set; } = "";
+
     [JsonIgnore]
     public Profile ActiveProfile => Profiles.Find(p => p.Id == Active) ?? Profiles[0];
 }

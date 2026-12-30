@@ -129,6 +129,207 @@ Test("timing is kept within what the firmware takes", () =>
     Equal("01 64 02 01", Hex(c.Config[..4]));
 });
 
+// ------------------------------------------------------------------ checking the switches
+
+Test("a clean press counts once, a held key is seen", () =>
+{
+    var c = new SwitchCheck();
+    c.Add("b", false, 5); // held since before
+    Equal(0, c.Pressed.Count);
+    Contacts(c, "a", (0, 80), (150, 220));
+    c.Add("a", true, 400);
+    True(c.IsHeld("a"), "held");
+    Equal(3, c.Presses("a"));
+    c.LetGo(500);
+    True(!c.IsHeld("a"), "let go");
+    Equal(0, c.Extra("a", 0.4, 0.4));
+    True(c.Advise(1.2, 8) is null, "nothing to advise");
+});
+
+Test("chatter the lock hides is no double press", () =>
+{
+    var c = new SwitchCheck();
+    Contacts(c, "a", (0, 2), (4, 70), (74, 75)); // on the way down and on the way up
+    Equal(1, c.Presses("a"));
+    Equal(0, c.Extra("a", 1.2, 8));
+    Equal(2, c.Extra("a", 0.4, 0.4));
+});
+
+Test("longer chatter asks for a longer lock and not for a slower release", () =>
+{
+    var c = new SwitchCheck();
+    Contacts(c, "a", (0, 60), (75, 80), (300, 360));
+    Contacts(c, "b", (0, 60));
+    Equal("a", string.Join(" ", c.Doubled(1.2, 8)));
+    var advice = c.Advise(1.2, 8)!;
+    Equal(1.2, advice.ReleaseMs);
+    True(advice.LockMs is > 15 and < 24, $"lock {advice.LockMs}");
+    Equal(0, advice.StillDoubled.Count);
+    Equal(0, c.Doubled(advice.ReleaseMs, advice.LockMs).Count);
+});
+
+Test("a contact lost while the key is held asks for a slower release", () =>
+{
+    var c = new SwitchCheck();
+    Contacts(c, "a", (0, 200), (204, 400));
+    var advice = c.Advise(1.2, 8)!;
+    True(advice.ReleaseMs is > 4 and < 7, $"release {advice.ReleaseMs}");
+    Equal(8, advice.LockMs);
+    Equal(0, advice.StillDoubled.Count);
+});
+
+Test("what no setting helps is named", () =>
+{
+    var c = new SwitchCheck();
+    Contacts(c, "a", (0, 200), (220, 400));
+    Contacts(c, "b", (0, 60), (75, 80));
+    var advice = c.Advise(1.2, 8)!;
+    Equal("a", string.Join(" ", advice.StillDoubled));
+    True(advice.LockMs > 15, "the other key is still helped");
+});
+
+Test("a lost release does not glue two presses together", () =>
+{
+    var c = new SwitchCheck();
+    c.Add("a", true, 0);
+    c.Add("a", true, 300);
+    c.Add("a", false, 360);
+    Equal(2, c.Presses("a"));
+    Equal(0, c.Extra("a", 1.2, 8));
+});
+
+Test("advice fits the settings' steps and limits", () =>
+{
+    var random = new Random(1);
+    for (var round = 0; round < 300; round++)
+    {
+        var c = new SwitchCheck();
+        for (double t = 0, i = 0; i < 12; i++)
+        {
+            var end = t + 1 + random.NextDouble() * 60;
+            Contacts(c, "a", (t, end));
+            t = end + 1 + random.NextDouble() * (random.Next(3) == 0 ? 200 : 22);
+        }
+        if (c.Advise(1.2, 8) is { } a)
+        {
+            True(a.ReleaseMs is >= 1.2 and <= GameSettings.MostReleaseMs && a.LockMs is >= 8 and <= GameSettings.MostLockMs, $"{a}");
+            Near(0, Math.IEEERemainder(a.ReleaseMs, 0.4) + Math.IEEERemainder(a.LockMs, 0.4), 1e-6);
+            Equal(string.Join(" ", a.StillDoubled), string.Join(" ", c.Doubled(a.ReleaseMs, a.LockMs)));
+        }
+    }
+});
+
+Test("the text needs every letter, digit and sign key at least three times", () =>
+{
+    var t = new TypingCheck(model, new SwitchCheck());
+    Equal(TypingCheck.Text.ReplaceLineEndings("\n").Length, t.Letters.Count); // nothing in it that cannot be typed
+    var uses = t.Letters.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Count());
+    foreach (var key in model.Keys)
+    {
+        if (model.DefaultFor(0, key.Id) is KeyAction { Code: >= 0x04 and <= 0x38 and not 0x29 and not 0x2A and not 0x2B } k)
+        {
+            True(uses.GetValueOrDefault(key.Id) >= 3, $"{Keys.NameOf(k.Code)}: {uses.GetValueOrDefault(key.Id)}");
+        }
+    }
+    Equal('Й', t.LetterOf("2,1"));
+    Equal('Ё', t.LetterOf("1,0"));
+    Equal(null, t.LetterOf("1,1"));
+});
+
+Test("typing goes on only with the right key, capitals only with Shift", () =>
+{
+    var typist = new Typist(model);
+    var t = typist.Typing;
+    Equal("3,5 4,0 4,11", string.Join(" ", t.Wanted.Order(StringComparer.Ordinal))); // П: its key and both Shifts
+    Equal(Keystroke.Wrong, typist.Tap("3,5"));
+    True(t.IsWrong && t.Position == 0, "no Shift");
+    Equal(Keystroke.Other, typist.Down("4,11"));
+    Equal("3,5", string.Join(" ", t.Wanted));
+    Equal(Keystroke.Right, typist.Tap("3,5"));
+    Equal(1, t.Position);
+    Equal(Keystroke.Right, typist.Tap("3,6")); // р, the Shift let go a little late
+    typist.Up("4,11");
+    Equal(2, t.Position);
+    True(!t.IsWrong, "right again");
+    Equal(Keystroke.Wrong, typist.Tap("3,1"));
+    Equal(Keystroke.Other, typist.Tap("0,2"));
+    Equal(2, t.Position);
+});
+
+Test("after the text come the keys that are not in it, then it is done", () =>
+{
+    var typist = new Typist(model);
+    var t = typist.Typing;
+    typist.TypeAll();
+    Equal(null, t.Next);
+    True(t.Rest.ContainsKey("0,0") && t.Rest.ContainsKey("5,8") && t.Rest.ContainsKey("4,11") && !t.Rest.ContainsKey("3,1"), "Esc, Fn and the other Shift, but not A");
+    foreach (var key in t.Rest.Keys.ToList())
+    {
+        True(!t.IsDone, "not yet");
+        typist.Tap(key);
+        Equal(1, t.Left(key));
+        typist.Tap(key);
+    }
+    True(t.IsDone, "done");
+    Equal(80, typist.Switches.Pressed.Count);
+    t.Again(["3,1"]);
+    Equal("3,1", string.Join(" ", t.Rest.Keys));
+    for (var i = 0; i < TypingCheck.TimesAgain; i++)
+    {
+        True(!t.IsDone, "again");
+        typist.Tap("3,1");
+    }
+    True(t.IsDone, "done again");
+});
+
+Test("a key that does not answer is left out", () =>
+{
+    var typist = new Typist(model);
+    var t = typist.Typing;
+    var dead = t.Letters[2].Key;
+    typist.TypeAll(dead);
+    Equal(dead, string.Join(" ", t.Silent));
+    Equal(null, t.Next);
+    True(!t.Rest.ContainsKey(dead), "not asked for again");
+    typist.Tap("0,0");
+    t.Skip();
+    True(t.IsDone && t.Silent.Contains("5,8") && !t.Silent.Contains("0,0"), "nor are the others");
+    typist.Tap(dead);
+    True(!t.Silent.Contains(dead) && t.Left(dead) == TypingCheck.TimesAgain - 1, "it did answer after all");
+});
+
+Test("without a working Shift the text can still be typed", () =>
+{
+    var typist = new Typist(model);
+    var t = typist.Typing;
+    typist.Tap(t.Next!.Key);
+    t.Skip();
+    Equal(1, t.Position);
+    Equal(0, t.Silent.Count);
+    while (t.Next is { } next)
+    {
+        Equal(Keystroke.Right, typist.Tap(next.Key));
+    }
+    True(t.Rest.ContainsKey("4,0") && t.Rest.ContainsKey("4,11"), "both are asked for at the end");
+});
+
+Test("during the check every key only reports itself", () =>
+{
+    var p = new Profile { Game = { Socd = true, SocdMode = SocdMode.Neutral } };
+    p.Set(model, 0, "3,1", new TextAction("a"));
+    p.SetWireless(model, p.Find(0, "3,1")!, false);
+    p.Set(model, 0, "3,2", new TextAction("b"));
+    var c = (AulaF75Profile)driver.CompileSwitchCheck(p);
+    foreach (var layer in c.Keymap)
+    {
+        Equal(80, layer.Count(code => code == 0xF0));
+        Equal(10, layer.Count(code => code == 0));
+    }
+    Equal("01 01 02 01 00 00 00 04 07 1A 16 00 00 00 00", Hex(c.Config));
+    Equal(0, c.AppKeys.Count + c.SpareKeys.Count);
+    True(model.Keys.All(k => driver.KeyOf(AulaF75LiteDriver.IndexOf(k.Id)) == k.Id), "names");
+});
+
 // ------------------------------------------------------------------ file
 
 Test("everything survives saving and loading", () => InFolder(folder =>
@@ -148,6 +349,7 @@ Test("everything survives saving and loading", () => InFolder(folder =>
         p.Set(model, 0, key, action);
     }
     doc.For(model).Written[0x68] = new TextAction("w");
+    doc.For(model).Switches = "Silent Peach";
     store.Save(doc);
     var again = store.Load();
     var q = again.For(model).Profiles[0];
@@ -156,6 +358,7 @@ Test("everything survives saving and loading", () => InFolder(folder =>
     True(macro.Steps.SequenceEqual(again.Macros[0].Steps), "steps");
     Equal("Тест «1»", again.Macros[0].Name);
     Equal(new TextAction("w"), again.For(model).Written[0x68]);
+    Equal("Silent Peach", again.For(model).Switches);
     True(File.ReadAllText(store.File).Contains("Привет"), "readable");
 }));
 
@@ -391,6 +594,68 @@ await TestAsync("a key can start a program and switch the profile", () => WithEn
     await Until(() => f75().Keymap[0][9] == 0x04);
 }));
 
+await TestAsync("the switch check reports keys, runs nothing and puts everything back", () => WithEngine(async (engine, f75, input, _) =>
+{
+    engine.Current.Set(model, 0, "3,1", new TextAction("typed"));
+    engine.Current.SetWireless(model, engine.Current.Find(0, "3,1")!, false);
+    engine.Current.Set(model, 0, "3,2", new TextAction("spare"));
+    engine.Commit();
+    await Until(() => f75().Keymap[0][9] == 0xF0 && engine.Data.Written.Count == 1 && engine.Keyboard.Settled);
+    f75().Config[3] = 1; // Fn+S
+    var before = (Hex(f75().Keymap[0]), Hex(f75().Keymap[1]), Hex(f75().Config));
+    var log = new List<string>();
+    var ms = 100.0;
+    engine.Clock = () => ms;
+    engine.SwitchMoved += (key, down, at) => log.Add($"{(down ? "+" : "-")}{key}@{at}");
+
+    engine.StartSwitchCheck();
+    await Until(() => engine.IsChecking);
+    Equal(80, f75().Keymap[0].Count(code => code == 0xF0));
+    Equal("01 01 01 01", Hex(f75().Config[..4]));
+    f75().Press(9, true);
+    ms = 150;
+    f75().Press(9, false);
+    Equal("+3,1@100 -3,1@150", string.Join(" ", log));
+    await engine.LookAtKeyboardAsync();
+    engine.Commit(); // e.g. a changed setting: it has to wait
+    await Task.Delay(50);
+    True(engine.IsChecking && f75().Config[0] == 1, "still checking");
+
+    engine.StopSwitchCheck();
+    await Until(() => engine.Keyboard.Settled);
+    Equal(before, (Hex(f75().Keymap[0]), Hex(f75().Keymap[1]), Hex(f75().Config)));
+    Equal(1, engine.Data.Written.Count);
+    Equal("", input.Log);
+    f75().Press(9, true);
+    await Until(() => input.Log == "\"typed\"");
+    Equal(2, log.Count);
+}));
+
+await TestAsync("a switch check ends with the cable and does not start without a keyboard", () => WithEngine(async (engine, f75, _, replug) =>
+{
+    engine.StartSwitchCheck();
+    await Until(() => engine.IsChecking);
+    var old = f75();
+    replug();
+    old.Unplug();
+    await Until(() => !engine.IsCheckWanted && f75() != old && engine.Keyboard.Settled);
+    Equal(0x04, f75().Keymap[0][9]);
+    Equal(20, f75().Config[1]);
+}));
+
+await TestAsync("closing the program in the middle of a switch check gives the keyboard back", async () =>
+{
+    FakeF75? last = null;
+    await WithEngine(async (engine, f75, _, _) =>
+    {
+        last = f75();
+        engine.StartSwitchCheck();
+        await Until(() => engine.IsChecking);
+    });
+    Equal(0x04, last!.Keymap[0][9]);
+    Equal("03 14 01 00 00 AA A9", Hex(last.Config[..7]));
+});
+
 await TestAsync("settings are on disk after closing", async () =>
 {
     var folder = Directory.CreateTempSubdirectory("rubidum").FullName;
@@ -442,6 +707,16 @@ return failed;
 // ------------------------------------------------------------------ helpers
 
 AulaF75Profile Compile(Profile p) => (AulaF75Profile)driver.Compile(p);
+
+// what the keyboard would report for contacts closed from .. to
+static void Contacts(SwitchCheck c, string key, params (double From, double To)[] contacts)
+{
+    foreach (var (from, to) in contacts)
+    {
+        c.Add(key, true, from);
+        c.Add(key, false, to + 0.6);
+    }
+}
 
 static string Hex(byte[] bytes) => string.Join(" ", bytes.Select(b => b.ToString("X2")));
 
@@ -549,6 +824,58 @@ static async Task Throws<T>(Func<Task> body) where T : Exception
         return;
     }
     throw new CheckException($"no {typeof(T).Name}");
+}
+
+/// <summary>Types on a keyboard under check. Capitals with the left Shift.</summary>
+internal sealed class Typist(KeyboardModel model)
+{
+    private double _ms;
+
+    public SwitchCheck Switches { get; } = new();
+
+    public TypingCheck Typing => field ??= new TypingCheck(model, Switches);
+
+    public Keystroke Down(string key)
+    {
+        if (!Switches.Add(key, true, _ms += 100))
+        {
+            throw new CheckException($"{key}: not seen as a press");
+        }
+        return Typing.Press(key);
+    }
+
+    public void Up(string key) => Switches.Add(key, false, _ms += 60);
+
+    public Keystroke Tap(string key)
+    {
+        var result = Down(key);
+        Up(key);
+        return result;
+    }
+
+    public void TypeAll(string? dead = null)
+    {
+        while (Typing.Next is { } next)
+        {
+            if (next.Key == dead)
+            {
+                Typing.Skip();
+                continue;
+            }
+            if (next.Shift)
+            {
+                Down("4,0");
+            }
+            if (Tap(next.Key) != Keystroke.Right)
+            {
+                throw new CheckException($"'{next.Char}' at {Typing.Position} was not taken");
+            }
+            if (next.Shift)
+            {
+                Up("4,0");
+            }
+        }
+    }
 }
 
 internal sealed class CheckException(string text) : Exception(text);

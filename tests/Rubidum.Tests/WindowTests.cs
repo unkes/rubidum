@@ -138,6 +138,124 @@ internal static class WindowTests
         Wait(() => socd.IsChecked == false);
         Picture(root, "game");
 
+        // switches
+        var switches = (SwitchesPage)window.Go("Свитчи");
+        Picture(root, "switches-empty");
+        var ms = 0.0;
+        engine.Clock = () => ms;
+        void Contact(string key, double from, double to)
+        {
+            ms = from;
+            f75.Press(AulaF75LiteDriver.IndexOf(key), true);
+            ms = to + 0.6;
+            f75.Press(AulaF75LiteDriver.IndexOf(key), false);
+        }
+
+        var main = Find<Button>(switches, b => b.Name == "Main");
+        var raise = Find<Button>(switches, b => b.Name == "Raise");
+        var ids = engine.Model.Keys.Select(k => k.Id).ToList();
+        Click(main);
+        Wait(() => engine.IsChecking);
+        Check(main.Content is "Закончить" && switches.TextShown == (0, "П"), "waiting for the first letter");
+        Picture(root, "typing-start");
+        foreach (var id in ids.Take(75))
+        {
+            Contact(id, ms + 100, ms + 160);
+        }
+        f75.Press(AulaF75LiteDriver.IndexOf("3,1"), true);
+        Wait(() => switches.IsHeldShown("3,1"));
+        Wait(() => Text(switches).Contains("Проверено 75 из 80"));
+        Picture(root, "switches-running");
+        Contact("3,3", ms + 100, ms + 160);
+        Contact("3,3", ms + 14, ms + 20);
+        Contact("2,3", ms + 100, ms + 300);
+        Contact("2,3", ms + 20, ms + 100);
+        foreach (var id in ids.Skip(75))
+        {
+            Contact(id, ms + 100, ms + 160);
+        }
+        Wait(() => Text(switches).Contains("Проверено 80 из 80"));
+        Click(main);
+        Wait(() => engine.Keyboard.Settled && f75.Config[1] == 20);
+        Check(!engine.IsCheckWanted && main.Content is "Продолжить" && !switches.IsHeldShown("3,1"), "stopped");
+        Check(Text(switches).Contains("Сработали все 80, но есть двойные нажатия"), "all have been pressed");
+        Check(Text(switches).Contains("Двойные нажатия: E, D."), "both keys are named");
+        Check(Text(switches).Contains("Настройками не исправить: E."), "one is past helping");
+        Check(Text(switches).Contains("Настройка поможет: D."), "and one is not");
+        Find<TextBox>(switches, b => b.Name == "SwitchName").Text = "Outemu Silent Peach V3";
+        Check(engine.Data.Switches == "Outemu Silent Peach V3", "note");
+        Picture(root, "switches-double");
+        Picture(root, "switches-small", 964, 701);
+        Click(raise);
+        Wait(() => f75.Config[1] > 35);
+        Check(raise.Visibility == Visibility.Collapsed, "the offer is gone once taken");
+        Check(Text(switches).Contains("Двойные нажатия: E."), "the other key is fine now");
+        Click(Find<Button>(switches, b => b.Name == "Again"));
+        Wait(() => engine.IsChecking);
+
+        // the whole of it as a user would: the text, then the keys left over; F1 is dead at first
+        void Down(string key) => f75.Press(AulaF75LiteDriver.IndexOf(key), true);
+        void Up(string key) => f75.Press(AulaF75LiteDriver.IndexOf(key), false);
+        var letters = new TypingCheck(engine.Model, new SwitchCheck()).Letters;
+        for (var i = 0; i < letters.Count; i++)
+        {
+            ms += 100;
+            if (letters[i].Shift)
+            {
+                Down("4,0");
+            }
+            if (i == 200)
+            {
+                Contact("0,0", ms, ms + 50); // no letter: changes nothing
+                Contact(letters[i].Key == "3,1" ? "3,2" : "3,1", ms + 100, ms + 150);
+                Wait(() => switches.TextShown.Typed == 200);
+                Picture(root, "typing-wrong");
+            }
+            Contact(letters[i].Key, ms + 40, ms + 90);
+            if (letters[i].Shift)
+            {
+                Up("4,0");
+            }
+            if (i == 199)
+            {
+                Wait(() => switches.TextShown.Typed == 200);
+                Picture(root, "typing-half");
+                Picture(root, "typing-small", 964, 701);
+            }
+        }
+        Wait(() => Text(switches).Contains("Остались эти клавиши"));
+        bool IsLeft(string id) => All(switches).OfType<TextBlock>().Any(t => t.Text.StartsWith($"{Describe.Key(engine.Model, 0, id)}  ×"));
+        var left = ids.Where(IsLeft).ToList();
+        Check(left.Contains("0,2") && left.Contains("5,8") && !left.Contains("3,1"), $"left over: {string.Join(" ", left)}");
+        foreach (var id in left.Where(id => id != "0,2"))
+        {
+            Contact(id, ms + 100, ms + 160);
+            Contact(id, ms + 100, ms + 160);
+            if (id == "0,10")
+            {
+                Wait(() => !IsLeft("0,10"));
+                Picture(root, "typing-rest");
+            }
+        }
+        Wait(() => ids.Where(IsLeft).SequenceEqual(["0,2"]));
+        Check(engine.IsChecking, "F1 is still missing");
+        Click(Find<Button>(switches, b => b.Content is "Остальные не отвечают"));
+        Wait(() => !engine.IsCheckWanted && engine.Keyboard.Settled); // ends by itself
+        Check(Text(switches).Contains("Не отвечают: F1."), "the dead key is named");
+        Check(main.Content is "Перепроверить", "only that one again");
+        Picture(root, "typing-dead");
+        Click(main);
+        Wait(() => engine.IsChecking);
+        for (var i = 0; i < TypingCheck.TimesAgain; i++)
+        {
+            Contact("0,2", ms + 100, ms + 160);
+        }
+        Wait(() => !engine.IsCheckWanted && engine.Keyboard.Settled);
+        Check(Text(switches).Contains("Все 80 работают") && main.Content is "Проверить ещё раз", "all is well");
+        Picture(root, "switches-good");
+        Click(Find<Button>(root, b => b.Content is "Вернуть"));
+        Wait(() => f75.Config[1] == 20);
+
         // profiles
         var profiles = (ProfilesPage)window.Go("Профили");
         Click(Find<Button>(profiles, b => b.Content is "Создать профиль"));
@@ -169,7 +287,7 @@ internal static class WindowTests
         window.Left = window.Top = 40;
         window.SourceInitialized += (_, _) => SetWindowPos(new System.Windows.Interop.WindowInteropHelper(window).Handle, 1, 0, 0, 0, 0, 0x13);
         window.Show();
-        foreach (var page in (string[])["Макросы", "Игра", "Профили", "Настройки", "Клавиши"])
+        foreach (var page in (string[])["Макросы", "Игра", "Свитчи", "Профили", "Настройки", "Клавиши"])
         {
             window.Go(page);
             Pump(50);
@@ -178,6 +296,15 @@ internal static class WindowTests
         Pump(300);
         Check(!keys.IsHeldShown("3,1"), "held keys are only looked at while the window is in use");
         Snap(window, "window");
+
+        // the check must not go on where no one sees it
+        window.Go("Свитчи");
+        Pump(50);
+        engine.StartSwitchCheck();
+        Wait(() => engine.IsChecking);
+        window.Go("Клавиши");
+        Wait(() => !engine.IsCheckWanted && engine.Keyboard.Settled);
+        Check(f75.Config[1] == 20, "leaving the page ends the check");
 
         // keys pressed in the window, sent to it as messages
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;

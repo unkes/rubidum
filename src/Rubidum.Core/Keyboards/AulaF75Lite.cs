@@ -8,7 +8,6 @@ public sealed class AulaF75LiteDriver : IKeyboardDriver
 {
     internal const int Rows = 6, Columns = 15, KeyCount = Rows * Columns, Layers = 2;
     internal const byte None = 0x00, Transparent = 0x01, App = 0xF0;
-    private const double TickMs = 0.4;
 
     private static readonly MediaKey?[] MediaCodes = // from 0xA5 on
     [
@@ -50,8 +49,8 @@ public sealed class AulaF75LiteDriver : IKeyboardDriver
             }
         }
         var g = profile.Game;
-        c.Config[0] = Ticks(g.ReleaseMs, 25);
-        c.Config[1] = Ticks(g.LockMs, 100);
+        c.Config[0] = Ticks(g.ReleaseMs, GameSettings.MostReleaseMs);
+        c.Config[1] = Ticks(g.LockMs, GameSettings.MostLockMs);
         c.Config[2] = (byte)(g.SocdMode == SocdMode.Neutral ? 2 : 1);
         c.Config[3] = (byte)(g.Socd ? 1 : 0);
         c.Config[4] = (byte)(g.WinLock ? 1 : 0);
@@ -69,6 +68,26 @@ public sealed class AulaF75LiteDriver : IKeyboardDriver
         return c;
     }
 
+    public CompiledProfile CompileSwitchCheck(Profile profile)
+    {
+        var c = (AulaF75Profile)Compile(profile);
+        c.AppKeys.Clear();
+        c.SpareKeys.Clear();
+        foreach (var layer in c.Keymap)
+        {
+            Array.Clear(layer);
+            foreach (var key in Model.Keys)
+            {
+                layer[IndexOf(key.Id)] = App;
+            }
+        }
+        c.Config[0] = c.Config[1] = 1;
+        c.Config[5] = c.Config[6] = None;
+        return c;
+    }
+
+    public string KeyOf(int number) => KeyAt(number);
+
     public async Task<IKeyboardConnection> ConnectAsync(IHidChannel channel, CancellationToken cancel)
     {
         var connection = new AulaF75Connection(channel, this);
@@ -84,7 +103,7 @@ public sealed class AulaF75LiteDriver : IKeyboardDriver
         }
     }
 
-    internal static byte Ticks(double ms, int most) => (byte)Math.Clamp((int)Math.Round(ms / TickMs), 1, most);
+    internal static byte Ticks(double ms, double most) => (byte)Math.Round(Math.Clamp(ms, GameSettings.StepMs, most) / GameSettings.StepMs);
 
     /// <summary>"row,column" to the keyboard's own number: column by column.</summary>
     internal static int IndexOf(string key)

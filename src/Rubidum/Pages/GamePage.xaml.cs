@@ -5,8 +5,6 @@ namespace Rubidum.Ui;
 
 public sealed partial class GamePage : UserControl, IPage
 {
-    private const double TickMs = 0.4;
-
     private readonly Engine _engine;
     private bool _filling;
 
@@ -57,8 +55,8 @@ public sealed partial class GamePage : UserControl, IPage
             ((KeyBox)boxes[0]).Code = pair.First;
             ((KeyBox)boxes[2]).Code = pair.Second;
         }
-        Release.Value = Math.Round(g.ReleaseMs / TickMs);
-        Lock.Value = Math.Round(g.LockMs / TickMs);
+        Release.Value = Math.Round(g.ReleaseMs / GameSettings.StepMs);
+        Lock.Value = Math.Round(g.LockMs / GameSettings.StepMs);
         ShowTimes();
         _filling = false;
     }
@@ -95,8 +93,8 @@ public sealed partial class GamePage : UserControl, IPage
     {
         if (!_filling)
         {
-            Game.ReleaseMs = Math.Round(Release.Value * TickMs, 1);
-            Game.LockMs = Math.Round(Lock.Value * TickMs, 1);
+            Game.ReleaseMs = Math.Round(Release.Value * GameSettings.StepMs, 1);
+            Game.LockMs = Math.Round(Lock.Value * GameSettings.StepMs, 1);
             _engine.Commit();
             ShowTimes();
         }

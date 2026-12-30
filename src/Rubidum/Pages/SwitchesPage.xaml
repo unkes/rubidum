@@ -1,0 +1,58 @@
+<UserControl x:Class="Rubidum.Ui.SwitchesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Rubidum.Ui">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1.7*" />
+            <RowDefinition Height="1*" MinHeight="262" />
+        </Grid.RowDefinitions>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,0,0,0">
+                <Button x:Name="Again" Content="Начать заново" Margin="0,0,8,0" Click="OnAgain" />
+                <Button x:Name="Main" Style="{StaticResource Primary}" Click="OnMain" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Проверка свитчей" />
+                <TextBlock x:Name="Hint" Style="{StaticResource Note}" Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+        <c:KeyboardView x:Name="Board" Grid.Row="1" Margin="0,16" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+        <Border Grid.Row="2" Style="{StaticResource Card}">
+            <Grid>
+                <DockPanel x:Name="Typing">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button x:Name="Skip" DockPanel.Dock="Right" Click="OnSkip" />
+                        <TextBlock x:Name="Count" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="16,0" />
+                        <TextBlock x:Name="Task" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ScrollViewer>
+                        <StackPanel>
+                            <TextBlock x:Name="Page" FontSize="17" LineHeight="28" />
+                            <WrapPanel x:Name="Rest" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+                <Grid x:Name="Summary">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.7*" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+                    <ScrollViewer Margin="0,0,32,0">
+                        <StackPanel>
+                            <TextBlock x:Name="Progress" Style="{StaticResource Heading}" />
+                            <StackPanel x:Name="Findings" />
+                            <Button x:Name="Raise" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnRaise" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource Heading}" Text="Какие свитчи стоят" />
+                        <TextBox x:Name="SwitchName" Margin="0,10,0,0" MaxLength="80" TextChanged="OnSwitchName" AutomationProperties.Name="Какие свитчи стоят" />
+                        <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" Text="Заметка для себя. Модель свитча клавиатура узнать не может." />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
